@@ -134,6 +134,32 @@ export function useNotifications() {
       .channel('washly-realtime-notifications')
       .on(
         'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'reports' },
+        (payload) => {
+          const created = payload.new as {
+            id: string;
+            kode_laporan: string;
+            judul: string;
+          };
+          setNotifications((prev) => [
+            {
+              id: `new-${created.id}-${Date.now()}`,
+              title: `Laporan baru ${created.kode_laporan}`,
+              message: created.judul,
+              reportId: created.id,
+              href: `/laundry/laporan/${created.id}`,
+              read: false,
+              createdAt: new Date().toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit',
+              }),
+            },
+            ...prev,
+          ]);
+        }
+      )
+      .on(
+        'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'reports' },
         (payload) => {
           const updated = payload.new as {
