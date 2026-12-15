@@ -57,13 +57,6 @@ export default function BuatLaporanPage() {
             pemilik_id: null,
             created_at: new Date().toISOString(),
           },
-          {
-            id: 'washly',
-            nama_laundry: 'Washly',
-            kontak: null,
-            pemilik_id: null,
-            created_at: new Date().toISOString(),
-          },
         ];
         setVendors(fallbackVendors);
         setVendorId(fallbackVendors[0].id);
@@ -162,7 +155,9 @@ export default function BuatLaporanPage() {
       .single();
 
     if (insertError || !report) {
-      setError('Gagal mengirim laporan. Pastikan semua data sudah benar.');
+      setError(
+        `Gagal mengirim laporan: ${insertError?.message ?? 'Pastikan semua data sudah benar.'}`
+      );
       setLoading(false);
       return;
     }
