@@ -296,7 +296,8 @@ export default function DetailLaporanSiswaPage() {
                   SELESAI!
                 </div>
               )}
-              {!report.kode_laporan.startsWith('INF-') && (
+              {!report.kode_laporan.startsWith('INF-') &&
+                (report.status !== 'dikirim' || responses.length > 0) && (
                 <div className="mt-6 p-4 rounded-2xl bg-sky-50 border border-sky-200">
                   <h3 className="font-bold text-sky-950 flex items-center gap-2 mb-2">
                     <Star className="w-5 h-5 text-amber-500 fill-amber-400" />
