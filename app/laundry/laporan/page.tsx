@@ -27,6 +27,84 @@ export default function LaundryLaporanListPage() {
   async function handleSendLaundryInfo(e: React.FormEvent) {
     e.preventDefault();
     if (!siswaNama.trim() || !infoJudul.trim()) return;
+
+    if (!isDemoMode()) {
+      const supabase = createClient();
+      const target = siswaNama.trim();
+      const { data: targetProfile } = await supabase
+        .from('profiles')
+        .select('id')
+        .ilike('nama', `%${target.split('@')[0]}%`)
+        .limit(1)
+        .maybeSingle();
+
+      const { data: vendor } = await supabase
+        .from('laundry_vendors')
+        .select('id')
+        .limit(1)
+        .maybeSingle();
+
+      if (!targetProfile || !vendor) {
+        alert('Siswa atau vendor tidak ditemukan di database.');
+        return;
+      }
+
+      const kode = `INF-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+      const { data: inserted, error: repErr } = await supabase
+        .from('reports')
+        .insert({
+          kode_laporan: kode,
+          siswa_id: targetProfile.id,
+          vendor_id: vendor.id,
+          kategori: 'lainnya',
+          judul: infoJudul.trim(),
+          deskripsi:
+            infoDeskripsi.trim() ||
+            'Pakaian terkena noda berat dan membutuhkan treatment khusus.',
+          status: 'menunggu_konfirmasi',
+          prioritas: 'sedang',
+        })
+        .select()
+        .single();
+
+      if (repErr || !inserted) {
+        alert(`Gagal mengirim info: ${repErr?.message ?? 'Error'}`);
+        return;
+      }
+
+      if (infoFile) {
+        const compressed = await compressImage(infoFile);
+        const filePath = `laundry/${inserted.id}/${Date.now()}-${compressed.name}`;
+        const { error: upErr } = await supabase.storage
+          .from('bukti-laporan')
+          .upload(filePath, compressed);
+        if (!upErr) {
+          const { data: pub } = supabase.storage
+            .from('bukti-laporan')
+            .getPublicUrl(filePath);
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+          if (user) {
+            await supabase.from('report_attachments').insert({
+              report_id: inserted.id,
+              uploader_id: user.id,
+              file_url: pub.publicUrl,
+              tipe: 'foto',
+            });
+          }
+        }
+      }
+
+      setReports((prev) => [inserted, ...prev]);
+      setSiswaNama('');
+      setInfoJudul('');
+      setInfoDeskripsi('');
+      setInfoFile(null);
+      setInfoSent(true);
+      return;
+    }
+
     const rawUser = localStorage.getItem('washly_demo_user');
     const demoUser = rawUser ? JSON.parse(rawUser) : null;
     const reportId = `demo-rep-${Date.now()}`;
